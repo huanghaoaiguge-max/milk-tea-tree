@@ -891,18 +891,6 @@
           <button class="lang-btn" id="btn-lang-en" type="button">English</button>
         </div>
 
-        <div class="dropdown">
-          <button class="btn" id="btn-export" title="导出思维导图">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span class="hide-sm" id="btn-export-label">导出</span>
-          </button>
-          <div class="dropdown-menu" id="export-menu">
-            <button class="dropdown-item" data-export="svg" id="exp-svg">🖼️ 导出 SVG 矢量图</button>
-            <button class="dropdown-item" data-export="md" id="exp-md">📝 导出 Markdown 大纲</button>
-            <button class="dropdown-item" data-export="json" id="exp-json">📦 导出 JSON 数据</button>
-          </div>
-        </div>
-
         <button class="btn btn-icon" id="btn-theme" title="切换浅色 / 暗夜主题">🌙</button>
       </div>
     </header>
@@ -1842,11 +1830,6 @@
         document.getElementById('btn-lang-zh').classList.toggle('active', state.lang === 'zh');
         document.getElementById('btn-lang-en').classList.toggle('active', state.lang === 'en');
 
-        document.getElementById('btn-export').title = t('exportTip');
-        document.getElementById('btn-export-label').textContent = t('exportBtn');
-        document.getElementById('exp-svg').textContent = t('expSvg');
-        document.getElementById('exp-md').textContent = t('expMd');
-        document.getElementById('exp-json').textContent = t('expJson');
         document.getElementById('btn-theme').title = t('themeTip');
         document.getElementById('btn-sidebar').title = t('sidebarTip');
         document.getElementById('sidebar-hint').textContent = t('sidebarHint');
@@ -2083,48 +2066,6 @@
         return escaped.replace(re, '<mark>$1</mark>');
       }
 
-      // Export helpers
-      function downloadFile(filename, content, mime) {
-        const blob = new Blob([content], { type: mime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-
-      function toMarkdown(node, depth = 0) {
-        const title = getDisplayTitle(node).replace(/\n/g, ' ');
-        const prefix = depth === 0 ? '# ' : depth === 1 ? '\n## ' : depth === 2 ? '\n### ' : `${'  '.repeat(depth - 3)}- `;
-        let md = `${prefix}${title}\n`;
-        const kids = getVisibleChildren(node);
-        for (const ch of kids) {
-          md += toMarkdown(ch, depth + 1);
-        }
-        return md;
-      }
-
-      function exportSVG() {
-        if (!currentLayout) return;
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        for (const n of currentLayout.layoutNodes) {
-          minX = Math.min(minX, n.x);
-          maxX = Math.max(maxX, n.x + n.w + 30);
-          minY = Math.min(minY, n.y);
-          maxY = Math.max(maxY, n.y + n.h);
-        }
-        const pad = 40;
-        const w = Math.ceil(maxX - minX + pad * 2);
-        const h = Math.ceil(maxY - minY + pad * 2);
-        const bg = state.theme === 'dark' ? '#151210' : '#faf7f2';
-        const clone = stageEl.cloneNode(true);
-        clone.setAttribute('transform', `translate(${pad - minX}, ${pad - minY})`);
-        const svgStr = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="background:${bg};font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;">${clone.outerHTML}</svg>`;
-        downloadFile(`milk-tea-mindmap-${state.lang}.svg`, svgStr, 'image/svg+xml;charset=utf-8');
-        showToast(t('toastSvg'));
-      }
-
       // Wire UI Events
       document.getElementById('btn-sidebar').addEventListener('click', () => {
         state.sidebarOpen = !state.sidebarOpen;
@@ -2231,30 +2172,6 @@
         searchClear.classList.remove('visible');
         renderSidebar();
         renderMindMap();
-      });
-
-      // Export Dropdown
-      const exportMenu = document.getElementById('export-menu');
-      document.getElementById('btn-export').addEventListener('click', (e) => {
-        e.stopPropagation();
-        exportMenu.classList.toggle('open');
-      });
-
-      document.addEventListener('click', () => exportMenu.classList.remove('open'));
-
-      exportMenu.querySelectorAll('.dropdown-item').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const type = btn.dataset.export;
-          if (type === 'svg') exportSVG();
-          else if (type === 'md') {
-            downloadFile(`milk-tea-mindmap-${state.lang}.md`, toMarkdown(RAW_DATA), 'text/markdown;charset=utf-8');
-            showToast(t('toastMd'));
-          } else if (type === 'json') {
-            downloadFile('milk-tea-mindmap.json', JSON.stringify(RAW_DATA, null, 2), 'application/json;charset=utf-8');
-            showToast(t('toastJson'));
-          }
-          exportMenu.classList.remove('open');
-        });
       });
 
       // Keyboard Shortcuts
