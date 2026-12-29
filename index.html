@@ -198,6 +198,40 @@
       flex-shrink: 0;
     }
 
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      gap: 2px;
+    }
+
+    .lang-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .lang-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .lang-btn.active {
+      background: var(--bg-surface-solid);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(38, 30, 24, 0.12);
+    }
+
     .divider-v {
       width: 1px;
       height: 22px;
@@ -831,8 +865,8 @@
         <div class="brand">
           <div class="brand-icon">🧋</div>
           <div class="brand-text">
-            <h1>奶茶树 Milk Tea Tree</h1>
-            <span id="stats-subtitle">8 大品类 · 82 款饮品 · 1,324 节点</span>
+            <h1 id="brand-title">奶茶树</h1>
+            <span id="stats-subtitle">8 大品类 · 82 款饮品</span>
           </div>
         </div>
       </div>
@@ -852,17 +886,20 @@
       </div>
 
       <div class="topbar-right">
-        <button class="btn" id="btn-bilingual" title="切换是否显示英文翻译子节点">双语: 开</button>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button class="lang-btn active" id="btn-lang-zh" type="button">中文</button>
+          <button class="lang-btn" id="btn-lang-en" type="button">English</button>
+        </div>
 
         <div class="dropdown">
           <button class="btn" id="btn-export" title="导出思维导图">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span class="hide-sm">导出</span>
+            <span class="hide-sm" id="btn-export-label">导出</span>
           </button>
           <div class="dropdown-menu" id="export-menu">
-            <button class="dropdown-item" data-export="svg">🖼️ 导出 SVG 矢量图</button>
-            <button class="dropdown-item" data-export="md">📝 导出 Markdown 大纲</button>
-            <button class="dropdown-item" data-export="json">📦 导出 JSON 数据</button>
+            <button class="dropdown-item" data-export="svg" id="exp-svg">🖼️ 导出 SVG 矢量图</button>
+            <button class="dropdown-item" data-export="md" id="exp-md">📝 导出 Markdown 大纲</button>
+            <button class="dropdown-item" data-export="json" id="exp-json">📦 导出 JSON 数据</button>
           </div>
         </div>
 
@@ -877,7 +914,7 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <span id="sidebar-title">饮品目录 (82)</span>
-        <span style="font-size:11px;color:var(--text-muted);font-weight:400;">点击直达节点</span>
+        <span id="sidebar-hint" style="font-size:11px;color:var(--text-muted);font-weight:400;">点击直达节点</span>
       </div>
       <div class="sidebar-body" id="sidebar-body"></div>
     </aside>
@@ -939,10 +976,104 @@
         { main: '#8B4FA8', soft: '#F6EFFA', darkSoft: '#2C1D35' }, // Fruit Smoothie
       ];
 
+      // UI Dictionary (100% pure Chinese or pure English)
+      const I18N = {
+        zh: {
+          docTitle: '奶茶树 — 交互式思维导图',
+          brandTitle: '奶茶树',
+          subtitle: (cats, drinks) => `${cats} 大品类 · ${drinks} 款饮品`,
+          searchPlaceholder: '搜饮品、配料、700ml...',
+          clearSearch: '清除搜索',
+          level1: '大类总览',
+          level1Tip: '仅展开 8 大品类',
+          level2: '全部饮品',
+          level2Tip: '展开到 82 款饮品',
+          levelAll: '展开配方',
+          levelAllTip: '展开全部配方与步骤',
+          langBtn: '🌐 English',
+          langTip: '切换为纯英文界面',
+          exportBtn: '导出',
+          exportTip: '导出思维导图',
+          expSvg: '🖼️ 导出 SVG 矢量图',
+          expMd: '📝 导出 Markdown 大纲',
+          expJson: '📦 导出 JSON 数据',
+          themeTip: '切换浅色 / 暗夜主题',
+          sidebarTip: '切换左侧目录',
+          sidebarMenu: (n) => `饮品目录 (${n})`,
+          sidebarSearch: (n) => `搜索结果 (${n})`,
+          sidebarHint: '点击直达节点',
+          noMatch: '没有找到匹配的饮品或配料',
+          allCategories: '全部品类',
+          rootLabel: '奶茶树',
+          recipeFallback: '饮品配方',
+          noSteps: '此饮品暂无详细步骤。',
+          noSubSteps: '（无子步骤）',
+          stepCount: (n) => `${n} 步`,
+          closeDrawer: '关闭配方卡',
+          zoomIn: '放大 (+)',
+          zoomOut: '缩小 (-)',
+          fitView: '适配居中',
+          fitTip: '适配画布 (0)',
+          toastExpanded: '已展开全部配方与步骤',
+          toastSvg: '已导出 SVG 矢量思维导图',
+          toastMd: '已导出 Markdown 大纲',
+          toastJson: '已导出 JSON 数据',
+          toastLang: '已切换为中文界面',
+        },
+        en: {
+          docTitle: 'Milk Tea Tree — Interactive Mind Map',
+          brandTitle: 'Milk Tea Tree',
+          subtitle: (cats, drinks) => `${cats} Categories · ${drinks} Drinks`,
+          searchPlaceholder: 'Search drinks, ingredients, 700ml...',
+          clearSearch: 'Clear search',
+          level1: 'Overview',
+          level1Tip: 'Show 8 main categories only',
+          level2: 'All Drinks',
+          level2Tip: 'Expand all 82 drinks',
+          levelAll: 'Full Recipes',
+          levelAllTip: 'Expand all recipes and steps',
+          langBtn: '🌐 中文',
+          langTip: 'Switch to Chinese',
+          exportBtn: 'Export',
+          exportTip: 'Export mind map',
+          expSvg: '🖼️ Export SVG Vector',
+          expMd: '📝 Export Markdown',
+          expJson: '📦 Export JSON Data',
+          themeTip: 'Toggle light / dark theme',
+          sidebarTip: 'Toggle menu sidebar',
+          sidebarMenu: (n) => `Drink Menu (${n})`,
+          sidebarSearch: (n) => `Search Results (${n})`,
+          sidebarHint: 'Tap to jump',
+          noMatch: 'No matching drinks or ingredients',
+          allCategories: 'All',
+          rootLabel: 'Milk Tea Tree',
+          recipeFallback: 'Drink Recipe',
+          noSteps: 'No recipe steps recorded for this drink.',
+          noSubSteps: '(No steps)',
+          stepCount: (n) => `${n} ${n === 1 ? 'step' : 'steps'}`,
+          closeDrawer: 'Close recipe card',
+          zoomIn: 'Zoom in (+)',
+          zoomOut: 'Zoom out (-)',
+          fitView: 'Fit View',
+          fitTip: 'Fit to screen (0)',
+          toastExpanded: 'Expanded all recipes & steps',
+          toastSvg: 'Exported SVG mind map',
+          toastMd: 'Exported Markdown outline',
+          toastJson: 'Exported JSON data',
+          toastLang: 'Switched to English',
+        },
+      };
+
+      const DRINK_ZH_FALLBACK = {
+        'just mango tea': '纯芒果茶',
+        'jasmine matcha': '茉莉抹茶',
+        'biscoff matcha': '焦糖饼干抹茶',
+      };
+
       // App State
       const state = {
         theme: localStorage.getItem('mt_theme') || 'light',
-        showBilingual: true,
+        lang: localStorage.getItem('mt_lang') || 'zh', // 'zh' | 'en'
         activeCategoryId: null, // null = show all
         selectedNodeId: null,
         searchQuery: '',
@@ -954,21 +1085,109 @@
         scale: 0.85,
         nodeIndex: new Map(), // id -> enriched node
         parentMap: new Map(), // id -> parentId
-        categoryOf: new Map(), // id -> { index, id, title, color }
+        categoryOf: new Map(), // id -> { index, id, node, color }
       };
+
+      function t(key, ...args) {
+        const val = I18N[state.lang][key];
+        return typeof val === 'function' ? val(...args) : val;
+      }
 
       // Helper: detect if a leaf node is an English translation of its Chinese parent
       function isLikelyEnglishTranslation(node, parent) {
         if (!parent || node.children?.length) return false;
-        const t = (node.title || '').trim();
-        if (!t) return false;
-        const hasCJK = /[\u4e00-\u9fff]/.test(t);
-        const hasLatin = /[a-zA-Z]{3,}/.test(t);
+        const s = (node.title || '').trim();
+        if (!s) return false;
+        const hasCJK = /[\u4e00-\u9fff]/.test(s);
+        const hasLatin = /[a-zA-Z]{2,}/.test(s);
         const parentHasCJK = /[\u4e00-\u9fff]/.test(parent.title || '');
         return !hasCJK && hasLatin && parentHasCJK;
       }
 
-      // Build indexes
+      function titleCaseFirst(s) {
+        if (!s) return s;
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      // Split mixed ZH/EN strings cleanly depending on node depth
+      function computeLocalizedLabels(node) {
+        const raw = (node.title || '').trim();
+        const d = node._depth;
+
+        if (d === 0) {
+          return { zh: '奶茶树', en: 'Milk Tea Tree' };
+        }
+
+        if (d === 1) {
+          // e.g. "Dirteas（脏脏茶）" -> zh: "脏脏茶", en: "Dirteas"
+          const m = raw.match(/^([^（(]+)[（(]([^）)]+)[）)]$/);
+          if (m) {
+            return { zh: m[2].trim(), en: titleCaseFirst(m[1].trim()) };
+          }
+          return { zh: raw, en: titleCaseFirst(raw) };
+        }
+
+        if (d === 2) {
+          // Drink name: in ZH mode keep bilingual (EN + ZH) so staff can match POS orders;
+          // in EN mode show clean English only.
+          const flat = raw.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+          const low = flat.toLowerCase();
+          if (DRINK_ZH_FALLBACK[low]) {
+            const enClean = titleCaseFirst(flat);
+            return { zh: `${enClean} ${DRINK_ZH_FALLBACK[low]}`, en: enClean };
+          }
+          const firstCjk = flat.search(/[\u4e00-\u9fff]/);
+          if (firstCjk > 0) {
+            const enPart = titleCaseFirst(flat.slice(0, firstCjk).trim().replace(/[-–—/·]+$/, '').trim());
+            const zhPart = flat.slice(firstCjk).trim();
+            return {
+              zh: `${enPart} ${zhPart}`,
+              en: enPart || flat,
+            };
+          }
+          const enOnly = flat.replace(/[\u4e00-\u9fff（）()，。、]+/g, ' ').replace(/\s+/g, ' ').trim();
+          return {
+            zh: flat,
+            en: titleCaseFirst(enOnly || flat),
+          };
+        }
+
+        // Depth 3 (vessel / hot-cold version) or sub-vessel container
+        const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length >= 2) {
+          const zhLines = lines.filter(l => /[\u4e00-\u9fff]/.test(l));
+          const enLines = lines.filter(l => !/[\u4e00-\u9fff]/.test(l) && /[a-zA-Z]{2,}/.test(l));
+          if (zhLines.length && enLines.length) {
+            return { zh: zhLines.join(' '), en: titleCaseFirst(enLines.join(' ')) };
+          }
+        }
+
+        // Single line mixed vessel like "冷饮做法 cold version" or "700ml 雪克杯 700ml shake cup"
+        if (d === 3 || (node.children || []).some(c => !c._isEnTrans)) {
+          const mMix = raw.match(/^([\d\w\s]*[\u4e00-\u9fff][^a-zA-Z]*)\s+([a-zA-Z0-9].*[a-zA-Z].*)$/);
+          if (mMix) {
+            return { zh: mMix[1].trim(), en: titleCaseFirst(mMix[2].trim()) };
+          }
+        }
+
+        // Step node (depth >= 4): promote its English child to EN label!
+        const enChild = (node.children || []).find(c => c._isEnTrans);
+        if (enChild) {
+          return {
+            zh: raw,
+            en: (enChild.title || '').replace(/\n+/g, ' ').trim(),
+          };
+        }
+
+        return { zh: raw, en: raw };
+      }
+
+      function getDisplayTitle(node) {
+        if (!node) return '';
+        return state.lang === 'en' ? (node._en || node.title) : (node._zh || node.title);
+      }
+
+      // Build indexes (two passes so _isEnTrans is known before computing labels)
       function indexTree(node, depth = 0, parentId = null, catInfo = null) {
         node._depth = depth;
         state.nodeIndex.set(node.id, node);
@@ -981,18 +1200,25 @@
         const children = node.children || [];
         children.forEach((ch, idx) => {
           const nextCat = depth === 0
-            ? { index: idx, id: ch.id, title: ch.title, color: PALETTE[idx % PALETTE.length] }
+            ? { index: idx, id: ch.id, node: ch, color: PALETTE[idx % PALETTE.length] }
             : catInfo;
           indexTree(ch, depth + 1, node.id, nextCat);
         });
       }
 
-      indexTree(RAW_DATA);
+      function buildLocalizedCache(node) {
+        const labels = computeLocalizedLabels(node);
+        node._zh = labels.zh;
+        node._en = labels.en;
+        node._searchText = `${node.title} ${node._zh} ${node._en}`.toLowerCase();
+        (node.children || []).forEach(buildLocalizedCache);
+      }
 
-      // Update dynamic subtitle stats
+      indexTree(RAW_DATA);
+      buildLocalizedCache(RAW_DATA);
+
       const catCount = (RAW_DATA.children || []).length;
       const drinkTotal = (RAW_DATA.children || []).reduce((s, c) => s + (c.children || []).length, 0);
-      document.getElementById('stats-subtitle').textContent = `${catCount} 大品类 · ${drinkTotal} 款饮品 · ${state.nodeIndex.size.toLocaleString()} 节点`;
 
       // Default expand: root + all 8 categories (so 82 drinks are visible)
       function setExpandLevel(maxDepth) {
@@ -1092,14 +1318,12 @@
         return { lines: lines.length ? lines : [''], width: Math.ceil(maxLineW) };
       }
 
-      // Filter visible children based on state
+      // Filter visible children: always hide redundant English translation leaf nodes
+      // because English text is rendered directly on the step node in EN mode!
       function getVisibleChildren(node) {
-        let ch = node.children || [];
+        let ch = (node.children || []).filter(c => !c._isEnTrans);
         if (node._depth === 0 && state.activeCategoryId) {
           ch = ch.filter(c => c.id === state.activeCategoryId);
-        }
-        if (!state.showBilingual) {
-          ch = ch.filter(c => !c._isEnTrans);
         }
         return ch;
       }
@@ -1121,7 +1345,7 @@
           const padY = d === 0 ? 13 : d === 1 ? 10 : 8;
           const lineHeight = Math.round(fontSize * 1.42);
 
-          const { lines, width } = wrapText(node.title, maxTextW, fontSize, fontWeight);
+          const { lines, width } = wrapText(getDisplayTitle(node), maxTextW, fontSize, fontWeight);
           const boxW = Math.max(68, width + padX * 2);
           const boxH = Math.max(32, lines.length * lineHeight + padY * 2);
 
@@ -1599,16 +1823,51 @@
         applyTransform();
       }, { passive: false });
 
+      // Apply UI language to all static controls
+      function applyLanguageUI() {
+        document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+        document.title = t('docTitle');
+        document.getElementById('brand-title').textContent = t('brandTitle');
+        document.getElementById('stats-subtitle').textContent = t('subtitle', catCount, drinkTotal);
+        searchInput.placeholder = t('searchPlaceholder');
+        searchClear.title = t('clearSearch');
+
+        const b1 = document.getElementById('btn-level-1');
+        b1.textContent = t('level1'); b1.title = t('level1Tip');
+        const b2 = document.getElementById('btn-level-2');
+        b2.textContent = t('level2'); b2.title = t('level2Tip');
+        const ball = document.getElementById('btn-level-all');
+        ball.textContent = t('levelAll'); ball.title = t('levelAllTip');
+
+        document.getElementById('btn-lang-zh').classList.toggle('active', state.lang === 'zh');
+        document.getElementById('btn-lang-en').classList.toggle('active', state.lang === 'en');
+
+        document.getElementById('btn-export').title = t('exportTip');
+        document.getElementById('btn-export-label').textContent = t('exportBtn');
+        document.getElementById('exp-svg').textContent = t('expSvg');
+        document.getElementById('exp-md').textContent = t('expMd');
+        document.getElementById('exp-json').textContent = t('expJson');
+        document.getElementById('btn-theme').title = t('themeTip');
+        document.getElementById('btn-sidebar').title = t('sidebarTip');
+        document.getElementById('sidebar-hint').textContent = t('sidebarHint');
+        document.getElementById('btn-close-drawer').title = t('closeDrawer');
+        document.getElementById('btn-zoom-in').title = t('zoomIn');
+        document.getElementById('btn-zoom-out').title = t('zoomOut');
+        const bfit = document.getElementById('btn-fit');
+        bfit.textContent = t('fitView'); bfit.title = t('fitTip');
+      }
+
       // Category Filter Bar
       function renderFilterBar() {
         filterBar.innerHTML = '';
         const allChip = document.createElement('button');
         allChip.className = 'cat-chip' + (!state.activeCategoryId ? ' active' : '');
         if (!state.activeCategoryId) allChip.style.background = '#261e18';
-        allChip.innerHTML = `<span>全部品类</span><span class="cat-count">82</span>`;
+        allChip.innerHTML = `<span>${escapeHtml(t('allCategories'))}</span><span class="cat-count">${drinkTotal}</span>`;
         allChip.addEventListener('click', () => {
           state.activeCategoryId = null;
           renderFilterBar();
+          renderSidebar();
           renderMindMap();
           fitToView(true);
         });
@@ -1620,7 +1879,7 @@
           const chip = document.createElement('button');
           chip.className = 'cat-chip' + (isActive ? ' active' : '');
           if (isActive) chip.style.background = color;
-          chip.innerHTML = `<span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(cat.title)}</span><span class="cat-count">${(cat.children || []).length}</span>`;
+          chip.innerHTML = `<span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(getDisplayTitle(cat))}</span><span class="cat-count">${(cat.children || []).length}</span>`;
           chip.addEventListener('click', () => {
             state.activeCategoryId = isActive ? null : cat.id;
             if (state.activeCategoryId) {
@@ -1644,15 +1903,14 @@
         if (q) {
           const results = [];
           for (const [id, node] of state.nodeIndex) {
-            if (node._depth === 0) continue;
-            if (!state.showBilingual && node._isEnTrans) continue;
-            if (node.title.toLowerCase().includes(q)) {
+            if (node._depth === 0 || node._isEnTrans) continue;
+            if (node._searchText.includes(q)) {
               results.push(node);
             }
           }
-          sidebarTitle.textContent = `搜索结果 (${results.length})`;
+          sidebarTitle.textContent = t('sidebarSearch', results.length);
           if (!results.length) {
-            sidebarBody.innerHTML = '<div style="padding:24px 12px;text-align:center;color:var(--text-muted);font-size:13px;">没有找到匹配的饮品或配料</div>';
+            sidebarBody.innerHTML = `<div style="padding:24px 12px;text-align:center;color:var(--text-muted);font-size:13px;">${escapeHtml(t('noMatch'))}</div>`;
             return;
           }
           results.slice(0, 120).forEach(node => {
@@ -1660,14 +1918,14 @@
             let pid = state.parentMap.get(node.id);
             while (pid) {
               const p = state.nodeIndex.get(pid);
-              if (p && p._depth > 0) pathParts.unshift(p.title.replace(/\n/g, ' '));
+              if (p && p._depth > 0) pathParts.unshift(getDisplayTitle(p).replace(/\n/g, ' '));
               pid = state.parentMap.get(pid);
             }
             const item = document.createElement('div');
             item.className = 'search-result-item';
             item.innerHTML = `
-              <div class="search-result-path">${escapeHtml(pathParts.join(' › ') || '根节点')}</div>
-              <div class="search-result-text">${highlightQuery(node.title.replace(/\n/g, ' '), q)}</div>
+              <div class="search-result-path">${escapeHtml(pathParts.join(' › ') || t('rootLabel'))}</div>
+              <div class="search-result-text">${highlightQuery(getDisplayTitle(node).replace(/\n/g, ' '), q)}</div>
             `;
             item.addEventListener('click', () => {
               state.activeCategoryId = null;
@@ -1693,7 +1951,7 @@
           : (RAW_DATA.children || []);
 
         const drinkCount = cats.reduce((s, c) => s + (c.children || []).length, 0);
-        sidebarTitle.textContent = `饮品目录 (${drinkCount})`;
+        sidebarTitle.textContent = t('sidebarMenu', drinkCount);
 
         cats.forEach(cat => {
           const catInfo = state.categoryOf.get(cat.id);
@@ -1703,7 +1961,7 @@
 
           const header = document.createElement('div');
           header.className = 'outline-cat-title';
-          header.innerHTML = `<span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(cat.title)}</span><span class="outline-cat-badge">${(cat.children || []).length}</span>`;
+          header.innerHTML = `<span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(getDisplayTitle(cat))}</span><span class="outline-cat-badge">${(cat.children || []).length}</span>`;
           header.addEventListener('click', () => {
             state.expanded.add(RAW_DATA.id);
             state.expanded.add(cat.id);
@@ -1718,7 +1976,7 @@
             const el = document.createElement('div');
             el.className = 'outline-drink' + (state.selectedNodeId === drink.id ? ' active' : '');
             el.dataset.drinkId = drink.id;
-            el.textContent = drink.title.replace(/\n/g, ' ');
+            el.textContent = getDisplayTitle(drink).replace(/\n/g, ' ');
             el.addEventListener('click', () => {
               state.selectedNodeId = drink.id;
               expandPathTo(drink.id);
@@ -1745,63 +2003,57 @@
         });
       }
 
-      // Recipe Card Drawer
+      // Recipe Card Drawer (pure ZH or pure EN)
       function openRecipeDrawer(drinkNode) {
         const cat = state.categoryOf.get(drinkNode.id);
-        drawerCatTag.textContent = cat ? cat.title : '饮品配方';
+        drawerCatTag.textContent = cat ? getDisplayTitle(cat.node) : t('recipeFallback');
         drawerCatTag.style.background = cat ? cat.color.main : '#b57b3a';
-        drawerTitle.textContent = drinkNode.title.replace(/\n/g, ' ');
+        drawerTitle.textContent = getDisplayTitle(drinkNode).replace(/\n/g, ' ');
         drawerBody.innerHTML = '';
 
-        const vessels = drinkNode.children || [];
+        const vessels = getVisibleChildren(drinkNode);
         if (!vessels.length) {
-          drawerBody.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">此饮品暂无详细步骤子节点。</div>';
+          drawerBody.innerHTML = `<div style="color:var(--text-muted);font-size:13px;">${escapeHtml(t('noSteps'))}</div>`;
         } else {
           vessels.forEach(vessel => {
             const card = document.createElement('div');
             card.className = 'vessel-card';
-            const steps = vessel.children || [];
+            const steps = getVisibleChildren(vessel);
             card.innerHTML = `
               <div class="vessel-title">
-                <span>${escapeHtml(vessel.title.replace(/\n/g, ' · '))}</span>
-                <span class="vessel-count">${steps.length} 步</span>
+                <span>${escapeHtml(getDisplayTitle(vessel).replace(/\n/g, ' · '))}</span>
+                <span class="vessel-count">${escapeHtml(t('stepCount', steps.length))}</span>
               </div>
             `;
 
             if (!steps.length) {
               const empty = document.createElement('div');
               empty.style.cssText = 'font-size:12.5px;color:var(--text-muted);';
-              empty.textContent = '（无子步骤）';
+              empty.textContent = t('noSubSteps');
               card.appendChild(empty);
             } else {
               steps.forEach(step => {
-                const subChildren = step.children || [];
-                const enLines = subChildren.filter(c => c._isEnTrans).map(c => c.title.replace(/\n/g, ' '));
-                const extraChildren = subChildren.filter(c => !c._isEnTrans);
-
+                const extraChildren = getVisibleChildren(step);
                 const row = document.createElement('div');
                 row.className = 'step-item';
                 row.innerHTML = `
                   <div class="step-check">✓</div>
                   <div class="step-content">
-                    <div class="step-cn">${escapeHtml(step.title.replace(/\n/g, ' '))}</div>
-                    ${state.showBilingual && enLines.length ? `<div class="step-en">${escapeHtml(enLines.join(' / '))}</div>` : ''}
+                    <div class="step-cn">${escapeHtml(getDisplayTitle(step).replace(/\n/g, ' '))}</div>
                   </div>
                 `;
                 row.addEventListener('click', () => row.classList.toggle('checked'));
                 card.appendChild(row);
 
-                // Render nested extra sub-steps if any
+                // Render nested extra sub-steps if any (e.g. cold/hot sub-vessels)
                 extraChildren.forEach(extra => {
                   const subRow = document.createElement('div');
                   subRow.className = 'step-item';
                   subRow.style.paddingLeft = '26px';
-                  const extraEn = (extra.children || []).filter(c => c._isEnTrans).map(c => c.title.replace(/\n/g, ' '));
                   subRow.innerHTML = `
                     <div class="step-check">✓</div>
                     <div class="step-content">
-                      <div class="step-cn" style="font-size:12.5px;">↳ ${escapeHtml(extra.title.replace(/\n/g, ' '))}</div>
-                      ${state.showBilingual && extraEn.length ? `<div class="step-en">${escapeHtml(extraEn.join(' / '))}</div>` : ''}
+                      <div class="step-cn" style="font-size:12.5px;">↳ ${escapeHtml(getDisplayTitle(extra).replace(/\n/g, ' '))}</div>
                     </div>
                   `;
                   subRow.addEventListener('click', () => subRow.classList.toggle('checked'));
@@ -1843,7 +2095,7 @@
       }
 
       function toMarkdown(node, depth = 0) {
-        const title = node.title.replace(/\n/g, ' ');
+        const title = getDisplayTitle(node).replace(/\n/g, ' ');
         const prefix = depth === 0 ? '# ' : depth === 1 ? '\n## ' : depth === 2 ? '\n### ' : `${'  '.repeat(depth - 3)}- `;
         let md = `${prefix}${title}\n`;
         const kids = getVisibleChildren(node);
@@ -1869,8 +2121,8 @@
         const clone = stageEl.cloneNode(true);
         clone.setAttribute('transform', `translate(${pad - minX}, ${pad - minY})`);
         const svgStr = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="background:${bg};font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;">${clone.outerHTML}</svg>`;
-        downloadFile('milk-tea-mindmap.svg', svgStr, 'image/svg+xml;charset=utf-8');
-        showToast('已导出 SVG 矢量思维导图');
+        downloadFile(`milk-tea-mindmap-${state.lang}.svg`, svgStr, 'image/svg+xml;charset=utf-8');
+        showToast(t('toastSvg'));
       }
 
       // Wire UI Events
@@ -1890,7 +2142,7 @@
       });
 
       document.getElementById('btn-level-2').addEventListener('click', () => {
-        setExpandLevel(1);
+        setExpandLevel(2);
         renderMindMap();
         fitToView(true);
       });
@@ -1899,22 +2151,26 @@
         setExpandLevel(6);
         renderMindMap();
         fitToView(true);
-        showToast('已展开全部配方与步骤');
+        showToast(t('toastExpanded'));
       });
 
-      const btnBilingual = document.getElementById('btn-bilingual');
-      btnBilingual.addEventListener('click', () => {
-        state.showBilingual = !state.showBilingual;
-        btnBilingual.textContent = state.showBilingual ? '双语: 开' : '双语: 关';
-        btnBilingual.classList.toggle('active', state.showBilingual);
-        renderMindMap();
+      function setLanguage(lang) {
+        if (state.lang === lang) return;
+        state.lang = lang;
+        localStorage.setItem('mt_lang', state.lang);
+        applyLanguageUI();
+        renderFilterBar();
         renderSidebar();
+        renderMindMap();
         if (state.selectedNodeId) {
           const drink = getDrinkAncestor(state.nodeIndex.get(state.selectedNodeId));
           if (drink && !drawerEl.classList.contains('closed')) openRecipeDrawer(drink);
         }
-      });
-      btnBilingual.classList.add('active');
+        showToast(t('toastLang'));
+      }
+
+      document.getElementById('btn-lang-zh').addEventListener('click', () => setLanguage('zh'));
+      document.getElementById('btn-lang-en').addEventListener('click', () => setLanguage('en'));
 
       document.getElementById('btn-theme').addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
@@ -1957,7 +2213,7 @@
               sidebarEl.classList.remove('collapsed');
             }
             for (const [id, node] of state.nodeIndex) {
-              if (node._depth > 0 && node.title.toLowerCase().includes(q)) {
+              if (node._depth > 0 && !node._isEnTrans && node._searchText.includes(q)) {
                 state.matchedIds.add(id);
                 expandPathTo(id);
               }
@@ -1991,11 +2247,11 @@
           const type = btn.dataset.export;
           if (type === 'svg') exportSVG();
           else if (type === 'md') {
-            downloadFile('milk-tea-mindmap.md', toMarkdown(RAW_DATA), 'text/markdown;charset=utf-8');
-            showToast('已导出 Markdown 大纲');
+            downloadFile(`milk-tea-mindmap-${state.lang}.md`, toMarkdown(RAW_DATA), 'text/markdown;charset=utf-8');
+            showToast(t('toastMd'));
           } else if (type === 'json') {
             downloadFile('milk-tea-mindmap.json', JSON.stringify(RAW_DATA, null, 2), 'application/json;charset=utf-8');
-            showToast('已导出 JSON 数据');
+            showToast(t('toastJson'));
           }
           exportMenu.classList.remove('open');
         });
@@ -2021,6 +2277,7 @@
       });
 
       // Initial render
+      applyLanguageUI();
       renderFilterBar();
       renderSidebar();
       renderMindMap();
