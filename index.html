@@ -2058,7 +2058,10 @@
 
           const header = document.createElement('div');
           header.className = 'outline-cat-title';
-          header.innerHTML = `<span class="outline-chevron">▸</span><span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(getDisplayTitle(cat))}</span><span class="outline-cat-badge">${(cat.children || []).length}</span>`;
+          const catTitleHtml = state.lang === 'zh'
+            ? `<span>${escapeHtml(cat._zh)} <span style="font-weight:400;font-size:11.5px;color:var(--text-muted);">${escapeHtml(cat._en)}</span></span>`
+            : `<span>${escapeHtml(cat._en)}</span>`;
+          header.innerHTML = `<span class="outline-chevron">▸</span><span class="cat-dot" style="background:${color}"></span>${catTitleHtml}<span class="outline-cat-badge">${(cat.children || []).length}</span>`;
           header.addEventListener('click', () => {
             const willOpen = !state.sidebarExpandedCats.has(cat.id);
             if (willOpen) {
