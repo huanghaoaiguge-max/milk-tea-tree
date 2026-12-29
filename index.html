@@ -432,9 +432,9 @@
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 9px;
+      padding: 8px 9px;
       border-radius: var(--radius-sm);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       color: var(--text-primary);
@@ -445,6 +445,23 @@
       background: var(--bg-elevated);
     }
 
+    .outline-chevron {
+      width: 14px;
+      height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 11px;
+      flex-shrink: 0;
+      transition: transform 0.18s ease;
+    }
+
+    .outline-cat.open .outline-chevron {
+      transform: rotate(90deg);
+      color: var(--text-primary);
+    }
+
     .outline-cat-badge {
       margin-left: auto;
       font-size: 11px;
@@ -453,11 +470,15 @@
     }
 
     .outline-drinks {
-      padding-left: 14px;
+      padding-left: 20px;
       margin-top: 2px;
-      display: flex;
+      display: none;
       flex-direction: column;
       gap: 2px;
+    }
+
+    .outline-cat.open .outline-drinks {
+      display: flex;
     }
 
     .outline-drink {
@@ -1082,6 +1103,7 @@
         searchQuery: '',
         matchedIds: new Set(),
         expanded: new Set(), // node IDs whose children are expanded
+        sidebarExpandedCats: new Set(), // category IDs expanded in left sidebar (default all collapsed)
         sidebarOpen: window.innerWidth > 900,
         tx: 120,
         ty: 300,
@@ -1888,6 +1910,7 @@
             if (state.activeCategoryId) {
               state.expanded.add(RAW_DATA.id);
               state.expanded.add(cat.id);
+              state.sidebarExpandedCats.add(cat.id);
             }
             renderFilterBar();
             renderSidebar();
@@ -1959,17 +1982,25 @@
         cats.forEach(cat => {
           const catInfo = state.categoryOf.get(cat.id);
           const color = catInfo ? catInfo.color.main : '#b57b3a';
+          const isOpen = state.sidebarExpandedCats.has(cat.id) || state.activeCategoryId === cat.id;
           const wrap = document.createElement('div');
-          wrap.className = 'outline-cat';
+          wrap.className = 'outline-cat' + (isOpen ? ' open' : '');
 
           const header = document.createElement('div');
           header.className = 'outline-cat-title';
-          header.innerHTML = `<span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(getDisplayTitle(cat))}</span><span class="outline-cat-badge">${(cat.children || []).length}</span>`;
+          header.innerHTML = `<span class="outline-chevron">▸</span><span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(getDisplayTitle(cat))}</span><span class="outline-cat-badge">${(cat.children || []).length}</span>`;
           header.addEventListener('click', () => {
-            state.expanded.add(RAW_DATA.id);
-            state.expanded.add(cat.id);
-            renderMindMap();
-            focusNode(cat.id, 0.85);
+            const willOpen = !state.sidebarExpandedCats.has(cat.id);
+            if (willOpen) {
+              state.sidebarExpandedCats.add(cat.id);
+              state.expanded.add(RAW_DATA.id);
+              state.expanded.add(cat.id);
+              renderMindMap();
+              focusNode(cat.id, 0.85);
+            } else {
+              state.sidebarExpandedCats.delete(cat.id);
+            }
+            wrap.classList.toggle('open', willOpen);
           });
           wrap.appendChild(header);
 
