@@ -74,10 +74,12 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       font-family: var(--font-sans);
       background: var(--bg-canvas);
       color: var(--text-primary);
       user-select: none;
+      -webkit-user-select: none;
     }
 
     /* Layout Shell */
@@ -92,9 +94,9 @@
     /* Top Header Bar */
     .topbar {
       position: fixed;
-      top: 14px;
-      left: 14px;
-      right: 14px;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: calc(14px + env(safe-area-inset-left, 0px));
+      right: calc(14px + env(safe-area-inset-right, 0px));
       height: 54px;
       display: flex;
       align-items: center;
@@ -727,7 +729,7 @@
     /* Bottom Floating Zoom Controls */
     .zoom-controls {
       position: fixed;
-      bottom: 18px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       display: flex;
@@ -837,17 +839,30 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Responsive adjustments */
+    /* Responsive & iPad Touch Ergonomics */
+    @media (pointer: coarse) {
+      .search-input { font-size: 16px; height: 38px; }
+      .btn { height: 38px; padding: 0 13px; }
+      .btn-icon { width: 38px; }
+      .lang-btn { height: 32px; padding: 0 12px; font-size: 13px; }
+      .cat-chip { height: 36px; padding: 0 13px; font-size: 13px; }
+      .outline-drink { padding: 10px 10px; font-size: 13.5px; }
+      .outline-cat-title { padding: 10px 10px; font-size: 13.5px; }
+      .step-item { padding: 10px 8px; }
+      .step-check { width: 22px; height: 22px; font-size: 13px; }
+      .zoom-btn { width: 38px; height: 38px; font-size: 17px; }
+    }
+
     @media (max-width: 960px) {
       .brand-text span, .hide-sm { display: none; }
-      .search-wrap { width: 165px; }
-      .sidebar { width: 265px; }
+      .search-wrap { width: 250px; }
+      .sidebar { width: 290px; }
     }
 
     @media (max-width: 640px) {
       .topbar { padding: 0 8px; gap: 6px; }
       .brand-text { display: none; }
-      .search-wrap { width: 135px; }
+      .search-wrap { width: 145px; }
       .btn { padding: 0 8px; font-size: 12px; }
       .sidebar { width: calc(100vw - 28px); }
       .recipe-drawer { width: calc(100vw - 28px); }
@@ -1547,6 +1562,10 @@
               class: 'mm-toggle',
               transform: `translate(${item.w + 11}, ${item.h / 2})`,
             });
+            const hitArea = createSvgEl('circle', {
+              r: 20,
+              fill: 'transparent',
+            });
             const circle = createSvgEl('circle', {
               r: 10,
               fill: item.isExpanded ? (isDark ? '#2a241f' : '#ffffff') : color,
@@ -1563,6 +1582,7 @@
             });
             label.textContent = item.isExpanded ? '−' : String(item.totalChildrenCount);
 
+            toggleG.appendChild(hitArea);
             toggleG.appendChild(circle);
             toggleG.appendChild(label);
             toggleG.addEventListener('click', (e) => {
@@ -1968,7 +1988,7 @@
               openRecipeDrawer(drink);
               highlightSidebarDrink(drink.id);
               focusNode(drink.id, 0.92);
-              if (window.innerWidth <= 640) {
+              if (window.innerWidth <= 1080) {
                 state.sidebarOpen = false;
                 sidebarEl.classList.add('collapsed');
               }
@@ -2191,6 +2211,13 @@
           else if (e.key === '=' || e.key === '+') document.getElementById('btn-zoom-in').click();
           else if (e.key === '-') document.getElementById('btn-zoom-out').click();
         }
+      });
+
+      // Auto-refit on iPad orientation change / window resize
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => fitToView(true), 180);
       });
 
       // Initial render
